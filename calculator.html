@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cosmic Calculator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            overflow: hidden;
+            transition: all 0.5s ease;
+        }
+
+        body.light-mode {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        .star {
+            position: absolute;
+            background-color: white;
+            border-radius: 50%;
+            animation: twinkle 5s infinite;
+        }
+
+        body.light-mode .star {
+            background-color: rgba(255, 255, 255, 0.8);
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.2; }
+            50% { opacity: 1; }
+        }
+
+        .calculator {
+            width: 320px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transform: translateY(20px);
+            opacity: 0;
+            animation: slideUp 0.8s forwards 0.3s;
+            transition: all 0.5s ease;
+            position: relative;
+        }
+
+        /* Animated Border */
+        .calculator::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, #ff0000, #ff7300, #fffb00, #48ff00, #00ffd5, #002bff, #7a00ff, #ff00c8, #ff0000);
+            background-size: 400%;
+            border-radius: 22px;
+            z-index: -1;
+            animation: glowing 20s linear infinite;
+            opacity: 0.7;
+            transition: opacity 0.3s ease;
+        }
+
+        body.light-mode .calculator::before {
+            background: linear-gradient(45deg, #667eea, #764ba2, #f093fb, #f5576c, #4facfe, #00f2fe, #a8edea, #fed6e3, #667eea);
+            opacity: 0.5;
+        }
+
+        @keyframes glowing {
+            0% { background-position: 0 0; }
+            50% { background-position: 400% 0; }
+            100% { background-position: 0 0; }
+        }
+
+        .calculator:hover::before {
+            opacity: 1;
+        }
+
+        body.light-mode .calculator {
+            background: rgba(255, 255, 255, 0.85);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        @keyframes slideUp {
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .display {
+            padding: 25px 20px;
+            text-align: right;
+            background: rgba(0, 0, 0, 0.3);
+            color: white;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.5s ease;
+        }
+
+        body.light-mode .display {
+            background: rgba(255, 255, 255, 0.2);
+            color: #333;
+        }
+
+        .display::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transform: translateX(-100%);
+            animation: shimmer 3s infinite;
+        }
+
+        body.light-mode .display::before {
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+        }
+
+        @keyframes shimmer {
+            100% {
+                transform: translateX(100%);
+            }
+        }
+
+        .previous-operand {
+            font-size: 1.2rem;
+            color: rgba(255, 255, 255, 0.7);
+            min-height: 24px;
+            margin-bottom: 5px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: all 0.5s ease;
+        }
+
+        body.light-mode .previous-operand {
+            color: rgba(0, 0, 0, 0.6);
+        }
+
+        .current-operand {
+            font-size: 2.5rem;
+            font-weight: 300;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: all 0.5s ease;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1px;
+            background: rgba(255, 255, 255, 0.1);
+            transition: all 0.5s ease;
+        }
+
+        body.light-mode .buttons {
+            background: rgba(0, 0, 0, 0.05);
+        }
+
+        button {
+            border: none;
+            outline: none;
+            padding: 20px;
+            font-size: 1.2rem;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        body.light-mode button {
+            background: rgba(255, 255, 255, 0.7);
+            color: #333;
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.3s, height 0.3s;
+        }
+
+        body.light-mode button::before {
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        button:active::before {
+            width: 100px;
+            height: 100px;
+        }
+
+        button:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        body.light-mode button:hover {
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .operator {
+            background: rgba(255, 140, 0, 0.3);
+        }
+
+        body.light-mode .operator {
+            background: rgba(255, 140, 0, 0.2);
+        }
+
+        .operator:hover {
+            background: rgba(255, 140, 0, 0.4);
+        }
+
+        body.light-mode .operator:hover {
+            background: rgba(255, 140, 0, 0.3);
+        }
+
+        .equals {
+            background: rgba(0, 150, 255, 0.4);
+            grid-column: span 2;
+        }
+
+        body.light-mode .equals {
+            background: rgba(0, 150, 255, 0.3);
+        }
+
+        .equals:hover {
+            background: rgba(0, 150, 255, 0.5);
+        }
+
+        body.light-mode .equals:hover {
+            background: rgba(0, 150, 255, 0.4);
+        }
+
+        .clear, .delete {
+            background: rgba(255, 50, 50, 0.3);
+        }
+
+        body.light-mode .clear, body.light-mode .delete {
+            background: rgba(255, 50, 50, 0.2);
+        }
+
+        .clear:hover, .delete:hover {
+            background: rgba(255, 50, 50, 0.4);
+        }
+
+        body.light-mode .clear:hover, body.light-mode .delete:hover {
+            background: rgba(255, 50, 50, 0.3);
+        }
+
+        /* Fixed zero and decimal button styles */
+        .zero {
+            grid-column: span 1;
+        }
+
+        .decimal {
+            grid-column: span 1;
+        }
+
+        .ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.5);
+            transform: scale(0);
+            animation: ripple 0.6s linear;
+        }
+
+        body.light-mode .ripple {
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        @keyframes ripple {
+            to {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+
+        .theme-toggle {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 10;
+        }
+
+        body.light-mode .theme-toggle {
+            background: rgba(255, 255, 255, 0.7);
+            color: #333;
+        }
+
+        .theme-toggle:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        body.light-mode .theme-toggle:hover {
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .toggle-icon {
+            font-size: 1.2rem;
+            transition: transform 0.5s ease;
+        }
+
+        .sound-toggle {
+            position: absolute;
+            top: 20px;
+            left: 150px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 10;
+        }
+
+        body.light-mode .sound-toggle {
+            background: rgba(255, 255, 255, 0.7);
+            color: #333;
+        }
+
+        .sound-toggle:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        body.light-mode .sound-toggle:hover {
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .sound-icon {
+            font-size: 1.2rem;
+        }
+
+        .history-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            z-index: 10;
+        }
+
+        body.light-mode .history-toggle {
+            background: rgba(255, 255, 255, 0.7);
+            color: #333;
+        }
+
+        .history-toggle:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        body.light-mode .history-toggle:hover {
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .history-panel {
+            position: absolute;
+            top: 70px;
+            right: 20px;
+            width: 250px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 10px;
+            padding: 15px;
+            color: white;
+            max-height: 300px;
+            overflow-y: auto;
+            transform: translateX(120%);
+            transition: transform 0.5s;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            z-index: 10;
+        }
+
+        body.light-mode .history-panel {
+            background: rgba(255, 255, 255, 0.8);
+            color: #333;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .history-panel.active {
+            transform: translateX(0);
+        }
+
+        .history-item {
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 0.9rem;
+        }
+
+        body.light-mode .history-item {
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .clear-history {
+            background: rgba(255, 50, 50, 0.3);
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 5px;
+            margin-top: 10px;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s;
+        }
+
+        body.light-mode .clear-history {
+            background: rgba(255, 50, 50, 0.2);
+            color: #333;
+        }
+
+        .clear-history:hover {
+            background: rgba(255, 50, 50, 0.4);
+        }
+
+        body.light-mode .clear-history:hover {
+            background: rgba(255, 50, 50, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="stars" id="stars"></div>
+    
+    <button class="theme-toggle" id="themeToggle">
+        <span class="toggle-icon">☀️</span>
+        <span id="themeText">Light Mode</span>
+    </button>
+    
+    <button class="sound-toggle" id="soundToggle">
+        <span class="sound-icon">🔊</span>
+        <span id="soundText">Sound On</span>
+    </button>
+    
+    <button class="history-toggle" id="historyToggle">History</button>
+    
+    <div class="history-panel" id="historyPanel">
+        <h3>Calculation History</h3>
+        <div id="historyList"></div>
+        <button class="clear-history" id="clearHistory">Clear History</button>
+    </div>
+    
+    <div class="calculator">
+        <div class="display">
+            <div class="previous-operand" id="previousOperand"></div>
+            <div class="current-operand" id="currentOperand">0</div>
+        </div>
+        <div class="buttons">
+            <button class="clear">C</button>
+            <button class="delete">DEL</button>
+            <button class="operator">÷</button>
+            <button class="operator">×</button>
+            
+            <button>7</button>
+            <button>8</button>
+            <button>9</button>
+            <button class="operator">-</button>
+            
+            <button>4</button>
+            <button>5</button>
+            <button>6</button>
+            <button class="operator">+</button>
+            
+            <button>1</button>
+            <button>2</button>
+            <button>3</button>
+            <button class="equals" rowspan="2">=</button>
+            
+            <!-- Fixed: Zero button now takes only one column, decimal button next to it -->
+            <button class="zero">0</button>
+            <button class="decimal">.</button>
+        </div>
+    </div>
+
+    <!-- Audio elements for sounds -->
+    <audio id="clickSound" src="data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAA=="></audio>
+    <audio id="operatorSound" src="data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAA=="></audio>
+    <audio id="equalsSound" src="data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAA=="></audio>
+    <audio id="clearSound" src="data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAA=="></audio>
+
+    <script>
+        // Create stars background
+        const starsContainer = document.getElementById('stars');
+        for (let i = 0; i < 150; i++) {
+            const star = document.createElement('div');
+            star.classList.add('star');
+            star.style.width = Math.random() * 3 + 'px';
+            star.style.height = star.style.width;
+            star.style.left = Math.random() * 100 + '%';
+            star.style.top = Math.random() * 100 + '%';
+            star.style.animationDelay = Math.random() * 5 + 's';
+            starsContainer.appendChild(star);
+        }
+
+        // Sound functionality
+        const soundToggle = document.getElementById('soundToggle');
+        const soundText = document.getElementById('soundText');
+        const soundIcon = document.querySelector('.sound-icon');
+        let soundEnabled = true;
+
+        // Create audio contexts and oscillators for sound effects
+        function playSound(frequency, duration, type = 'sine') {
+            if (!soundEnabled) return;
+            
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = frequency;
+                oscillator.type = type;
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + duration);
+            } catch (e) {
+                console.log("Audio context not supported");
+            }
+        }
+
+        function playClickSound() {
+            playSound(800, 0.1, 'sine');
+        }
+
+        function playOperatorSound() {
+            playSound(600, 0.2, 'sine');
+        }
+
+        function playEqualsSound() {
+            playSound(1200, 0.3, 'sine');
+        }
+
+        function playClearSound() {
+            playSound(400, 0.15, 'sine');
+        }
+
+        soundToggle.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            
+            if (soundEnabled) {
+                soundText.textContent = 'Sound On';
+                soundIcon.textContent = '🔊';
+                // Play a test sound when enabling
+                playClickSound();
+            } else {
+                soundText.textContent = 'Sound Off';
+                soundIcon.textContent = '🔇';
+            }
+        });
+
+        // Theme toggle functionality
+        const themeToggle = document.getElementById('themeToggle');
+        const themeText = document.getElementById('themeText');
+        const toggleIcon = document.querySelector('.toggle-icon');
+        const body = document.body;
+
+        themeToggle.addEventListener('click', () => {
+            body.classList.toggle('light-mode');
+            
+            if (body.classList.contains('light-mode')) {
+                themeText.textContent = 'Dark Mode';
+                toggleIcon.textContent = '🌙';
+                toggleIcon.style.transform = 'rotate(360deg)';
+            } else {
+                themeText.textContent = 'Light Mode';
+                toggleIcon.textContent = '☀️';
+                toggleIcon.style.transform = 'rotate(0deg)';
+            }
+            
+            // Reset transform after animation
+            setTimeout(() => {
+                toggleIcon.style.transform = '';
+            }, 500);
+            
+            // Play sound
+            playClickSound();
+        });
+
+        // Calculator functionality
+        const currentOperandElement = document.getElementById('currentOperand');
+        const previousOperandElement = document.getElementById('previousOperand');
+        const buttons = document.querySelectorAll('button');
+        let currentOperand = '0';
+        let previousOperand = '';
+        let operation = undefined;
+        let calculationHistory = [];
+
+        // Update display
+        function updateDisplay() {
+            currentOperandElement.innerText = currentOperand;
+            if (operation != null) {
+                previousOperandElement.innerText = `${previousOperand} ${operation}`;
+            } else {
+                previousOperandElement.innerText = previousOperand;
+            }
+        }
+
+        // Add ripple effect to buttons
+        buttons.forEach(button => {
+            button.addEventListener('click', (e) => {
+                const ripple = document.createElement('span');
+                ripple.classList.add('ripple');
+                const rect = button.getBoundingClientRect();
+                const size = Math.max(rect.width, rect.height);
+                const x = e.clientX - rect.left - size / 2;
+                const y = e.clientY - rect.top - size / 2;
+                
+                ripple.style.width = ripple.style.height = size + 'px';
+                ripple.style.left = x + 'px';
+                ripple.style.top = y + 'px';
+                
+                button.appendChild(ripple);
+                
+                setTimeout(() => {
+                    ripple.remove();
+                }, 600);
+            });
+        });
+
+        // Handle number buttons
+        document.querySelectorAll('.buttons button:not(.operator):not(.equals):not(.clear):not(.delete):not(.zero):not(.decimal)').forEach(button => {
+            button.addEventListener('click', () => {
+                if (currentOperand === '0') {
+                    currentOperand = button.innerText;
+                } else {
+                    currentOperand += button.innerText;
+                }
+                updateDisplay();
+                playClickSound();
+            });
+        });
+
+        // Handle zero button
+        document.querySelector('.zero').addEventListener('click', () => {
+            if (currentOperand !== '0') {
+                currentOperand += '0';
+                updateDisplay();
+            }
+            playClickSound();
+        });
+
+        // Handle decimal button
+        document.querySelector('.decimal').addEventListener('click', () => {
+            if (!currentOperand.includes('.')) {
+                currentOperand += '.';
+                updateDisplay();
+            }
+            playClickSound();
+        });
+
+        // Handle operator buttons
+        document.querySelectorAll('.operator').forEach(button => {
+            button.addEventListener('click', () => {
+                if (currentOperand === '') return;
+                if (previousOperand !== '') {
+                    compute();
+                }
+                operation = button.innerText;
+                previousOperand = currentOperand;
+                currentOperand = '';
+                updateDisplay();
+                playOperatorSound();
+            });
+        });
+
+        // Handle equals button
+        document.querySelector('.equals').addEventListener('click', () => {
+            if (previousOperand === '' || currentOperand === '' || operation === undefined) return;
+            compute();
+            updateDisplay();
+            playEqualsSound();
+        });
+
+        // Handle clear button
+        document.querySelector('.clear').addEventListener('click', () => {
+            currentOperand = '0';
+            previousOperand = '';
+            operation = undefined;
+            updateDisplay();
+            playClearSound();
+        });
+
+        // Handle delete button
+        document.querySelector('.delete').addEventListener('click', () => {
+            if (currentOperand.length === 1) {
+                currentOperand = '0';
+            } else {
+                currentOperand = currentOperand.slice(0, -1);
+            }
+            updateDisplay();
+            playClickSound();
+        });
+
+        // Compute function
+        function compute() {
+            let computation;
+            const prev = parseFloat(previousOperand);
+            const current = parseFloat(currentOperand);
+            if (isNaN(prev) || isNaN(current)) return;
+            
+            switch (operation) {
+                case '+':
+                    computation = prev + current;
+                    break;
+                case '-':
+                    computation = prev - current;
+                    break;
+                case '×':
+                    computation = prev * current;
+                    break;
+                case '÷':
+                    if (current === 0) {
+                        alert("Cannot divide by zero!");
+                        return;
+                    }
+                    computation = prev / current;
+                    break;
+                default:
+                    return;
+            }
+            
+            // Add to history
+            const historyItem = `${previousOperand} ${operation} ${currentOperand} = ${computation}`;
+            calculationHistory.unshift(historyItem);
+            updateHistory();
+            
+            currentOperand = computation.toString();
+            operation = undefined;
+            previousOperand = '';
+        }
+
+        // History functionality
+        const historyToggle = document.getElementById('historyToggle');
+        const historyPanel = document.getElementById('historyPanel');
+        const historyList = document.getElementById('historyList');
+        const clearHistoryBtn = document.getElementById('clearHistory');
+
+        historyToggle.addEventListener('click', () => {
+            historyPanel.classList.toggle('active');
+            playClickSound();
+        });
+
+        function updateHistory() {
+            historyList.innerHTML = '';
+            calculationHistory.forEach(item => {
+                const historyItem = document.createElement('div');
+                historyItem.classList.add('history-item');
+                historyItem.textContent = item;
+                historyList.appendChild(historyItem);
+            });
+        }
+
+        clearHistoryBtn.addEventListener('click', () => {
+            calculationHistory = [];
+            updateHistory();
+            playClearSound();
+        });
+
+        // Initialize display
+        updateDisplay();
+    </script>
+</body>
+</html>
